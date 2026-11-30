@@ -46,9 +46,31 @@ BEATS = {
 STOCK_WORDS = ("coffee", "meeting", "reboot", "unplug")
 
 
+def validate_beats(beats) -> None:
+    """Check each beat is a non-empty single line before assembly.
+
+    Catches a stray newline or an emptied beat at build time instead
+    of letting a broken line reach the gate: the entry must be
+    exactly one line, and the form beat must carry a real 4-of-5
+    rating (four filled stars, one empty) for the punch to make sense.
+    """
+    for key in ("form", "setup", "punch"):
+        part = beats.get(key, "")
+        if not part or not part.strip():
+            raise ValueError(f"beat {key!r} is empty")
+        if "\n" in part or "\r" in part:
+            raise ValueError(f"beat {key!r} spans more than one line")
+    form = beats["form"].strip()
+    if form.count("★") != 4 or form.count("☆") != 1:
+        raise ValueError(f"form beat {form!r} is not a 4-of-5 star rating")
+
+
 def build_line(beats=BEATS) -> str:
     """Assemble the beats in order into a single-spaced line."""
-    return " ".join(beats[key].strip() for key in ("form", "setup", "punch"))
+    validate_beats(beats)
+    # Collapse any accidental double spaces so the line is exactly
+    # one clean sentence per beat, whatever the beat literals hold.
+    return " ".join(" ".join(beats[key].split()) for key in ("form", "setup", "punch"))
 
 
 def self_check(line: str) -> str:
